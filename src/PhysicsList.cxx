@@ -14,6 +14,7 @@
 #include <G4EmStandardPhysics_option4.hh>
 #include <G4HadronElasticPhysics.hh>
 #include <G4HadronElasticPhysicsHP.hh>
+#include <G4HadronPhysicsFTFP_BERT_HP.hh>
 #include <G4HadronPhysicsQGSP_BIC_HP.hh>
 #include <G4IonBinaryCascadePhysics.hh>
 #include <G4IonFluctuations.hh>
@@ -47,7 +48,8 @@ using namespace std;
 namespace {
 TString GetParticleHPOptionValue(const TRestGeant4PhysicsLists* physicsLists, const TString& option,
                                  const TString& defaultValue = "NotDefined") {
-    const vector<TString> hpPhysicsLists = {"G4HadronPhysicsQGSP_BIC_HP", "G4HadronElasticPhysicsHP"};
+    const vector<TString> hpPhysicsLists = {"G4HadronPhysicsQGSP_BIC_HP", "G4HadronPhysicsFTFP_BERT_HP",
+                                            "G4HadronElasticPhysicsHP"};
     for (const auto& physicsListName : hpPhysicsLists) {
         const TString value = physicsLists->GetPhysicsListOptionValue(physicsListName, option, "NotDefined");
         if (value != "NotDefined") {
@@ -171,8 +173,21 @@ void PhysicsList::InitializePhysicsLists() {
     }
 
     // Hadronic PhysicsList
-    if (fRestPhysicsLists->FindPhysicsList("G4HadronPhysicsQGSP_BIC_HP") >= 0) {
+    const bool useQGSP_BIC_HP = fRestPhysicsLists->FindPhysicsList("G4HadronPhysicsQGSP_BIC_HP") >= 0;
+
+    const bool useFTFP_BERT_HP = fRestPhysicsLists->FindPhysicsList("G4HadronPhysicsFTFP_BERT_HP") >= 0;
+
+    if (useQGSP_BIC_HP && useFTFP_BERT_HP) {
+        cerr << "PhysicsList: More than 1 hadronic inelastic PhysicsList enabled." << endl;
+        exit(1);
+    }
+
+    if (useQGSP_BIC_HP) {
         fHadronPhys.push_back(new G4HadronPhysicsQGSP_BIC_HP());
+    }
+
+    if (useFTFP_BERT_HP) {
+        fHadronPhys.push_back(new G4HadronPhysicsFTFP_BERT_HP());
     }
 
     if (fRestPhysicsLists->FindPhysicsList("G4IonBinaryCascadePhysics") >= 0) {
